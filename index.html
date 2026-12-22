@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Umbrella Operations &amp; Ledger Hub</title>
+  <style>
+    :root {
+      --red: #b91c1c; --red-dark: #7f1d1d; --gold: #f59e0b; --gold-soft: #fde68a;
+      --bg: #f8fafc; --card: #ffffff; --text: #0f172a; --muted: #64748b;
+      --border: #e2e8f0; --ok: #15803d; --warn: #b45309; --bad: #dc2626;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    header {
+      background: linear-gradient(90deg, var(--red-dark), var(--red));
+      color: #fff; padding: 12px 18px; display: flex; flex-wrap: wrap;
+      align-items: center; justify-content: space-between; gap: 10px;
+      border-bottom: 3px solid var(--gold);
+    }
+    .brand { font-weight: 700; font-size: 1.05rem; }
+    .brand small { display: block; color: var(--gold-soft); font-weight: 500; font-size: 0.78rem; }
+    .top-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .top-actions input { background: #fff; color: #0f172a; width: 160px; }
+    .top-actions button.sync-btn { background: var(--gold-soft); color: var(--red-dark); border: 1px solid var(--gold); font-weight: 800; }
+    .sheet-link { background: #fff; color: var(--red-dark); padding: 8px 12px; border-radius: 8px; text-decoration: none; font-weight: 700; font-size: 0.88rem; }
+    button, select, input { padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border); font-size: 0.88rem; }
+    button { cursor: pointer; background: var(--red); color: #fff; border: none; font-weight: 600; }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    button.secondary { background: #fff; color: var(--text); border: 1px solid var(--border); }
+    button.ok { background: var(--ok); }
+    button.warn { background: var(--warn); }
+    .container { max-width: 1320px; margin: 16px auto; padding: 0 14px; }
+    .status-banner { padding: 10px 14px; border-radius: 10px; margin-bottom: 14px; background: #fffbeb; border: 1px solid #fcd34d; color: #92400e; font-size: 0.88rem; }
+    .status-banner.err { background: #fef2f2; border-color: #fca5a5; color: #991b1b; }
+    .status-banner.ok { background: #f0fdf4; border-color: #86efac; color: #166534; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .tab { background: #fff; color: var(--text); border: 1px solid var(--border); }
+    .tab.active { background: var(--red); color: #fff; border-color: var(--red); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 12px; margin-bottom: 14px; }
+    .charts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 12px; margin-bottom: 14px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 14px; }
+    .kpi-val { font-size: 1.45rem; font-weight: 800; margin-top: 4px; }
+    .score-hero { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+    .score-ring { font-size: 2rem; font-weight: 900; padding: 10px 16px; border-radius: 12px; background: #fef2f2; color: var(--red-dark); border: 2px solid var(--gold); }
+    .prog-wrap { margin-top: 10px; }
+    .prog-row { margin-bottom: 8px; }
+    .prog-head { display: flex; justify-content: space-between; font-size: 0.84rem; margin-bottom: 3px; }
+    .prog-bar { height: 9px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+    .prog-fill { height: 100%; border-radius: 999px; background: var(--red); }
+    .prog-fill.ok { background: var(--ok); }
+    .prog-fill.warn { background: var(--warn); }
+    .filter-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+    .table-scroll { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    th, td { padding: 8px 9px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+    th { background: #f1f5f9; font-weight: 700; white-space: nowrap; }
+    .row-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; }
+    .badge { padding: 3px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; background: #e2e8f0; display: inline-block; }
+    .badge.ok { background: #dcfce7; color: var(--ok); }
+    .badge.warn { background: #fef3c7; color: var(--warn); }
+    .badge.bad { background: #fee2e2; color: var(--bad); }
+    .hidden { display: none !important; }
+    .print-header { display: none; }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff; }
+      .print-header { display: block; border-bottom: 3px solid var(--red); padding-bottom: 8px; margin-bottom: 12px; }
+      .card { break-inside: avoid; box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="no-print">
+    <div class="brand">
+      Umbrella Operations &amp; Ledger Hub
+      <small id="userLabel">Always and Anywhere With You</small>
+    </div>
+    <div class="top-actions">
+      <input id="ssoMobile" type="tel" placeholder="Mobile (Col B)" maxlength="12" />
+      <input id="ssoPass" type="password" placeholder="Password (Col F)" style="width:130px;" />
+      <button type="button" class="sync-btn" id="syncBtn" onclick="loadPortal()">Sync</button>
+      <a id="sheetBtn" class="sheet-link hidden" target="_blank" rel="noopener noreferrer">Open Sheet</a>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="print-header" id="printHeader">
+      <h2 style="margin:0;color:#7f1d1d;">Umbrella Healthcare Consultancy — Operations &amp; Productivity Report</h2>
+      <div id="printMeta" style="font-size:0.85rem;color:#475569;margin-top:4px;"></div>
+    </div>
+
+    <div id="statusBanner" class="status-banner hidden"></div>
+
+    <div class="tabs no-print">
+      <button type="button" class="tab active" data-tab="dash" onclick="switchTab('dash')">Dashboard</button>
+      <button type="button" class="tab" data-tab="work" onclick="switchTab('work')">Daily Work Log</button>
+      <button type="button" class="tab" data-tab="exp" onclick="switchTab('exp')">Expenses &amp; Advance</button>
+      <button type="button" class="tab" data-tab="salary" onclick="switchTab('salary')">Salary &amp; Slip</button>
+      <button type="button" class="tab hidden" id="adminTabBtn" data-tab="admin" onclick="switchTab('admin')">Admin Control</button>
+    </div>
+
+    <div id="tab-dash" class="tab-panel">
+      <div class="card score-hero">
+        <div>
+          <div style="font-size:0.85rem;color:var(--muted);font-weight:700;">AAJ KA SCORE (0–100% BENCHMARK)</div>
+          <div id="myScoreSub" style="font-size:0.95rem;margin-top:4px;">Sync ke baad aaj ka score calculate hoga.</div>
+        </div>
+        <div class="score-ring" id="myScoreVal">0%</div>
+      </div>
+
+      <div class="grid" id="kpis"></div>
+
+      <div class="filter-bar no-print">
+        <select id="periodFilter" onchange="renderDashboardAnalysis()">
+          <option value="daily">Daily (Aaj)</option>
+          <option value="weekly">Weekly (7 Days)</option>
+          <option value="monthly" selected>Monthly (This Month)</option>
+          <option value="all">All Logs</option>
+        </select>
+        <select id="staffFilter" class="hidden" onchange="renderDashboardAnalysis()"></select>
+        <button type="button" class="secondary" onclick="exportAdminReport('daily')">Daily PDF</button>
+        <button type="button" class="secondary" onclick="exportAdminReport('weekly')">Weekly PDF</button>
+        <button type="button" class="ok" onclick="exportAdminReport('monthly')">Monthly Admin PDF</button>
+      </div>
+
+      <div class="charts-grid">
+        <div class="card">
+          <h3>Category Actual vs Benchmark Target</h3>
+          <canvas id="benchChart" height="170"></canvas>
+        </div>
+        <div class="card">
+          <h3>Staff Productivity Score (%)</h3>
+          <canvas id="staffChart" height="170"></canvas>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Category Progress Bars (Aaj Ka Target vs Actual)</h3>
+        <div id="categoryBars" class="prog-wrap"></div>
+      </div>
+
+      <div class="card">
+        <h3>Staff-wise Scorecard Summary</h3>
+        <div class="table-scroll" id="staffScoreWrap"></div>
+      </div>
+
+      <div class="card">
+        <h3>Productivity &amp; Benchmark Summary (Full Byora)</h3>
+        <div class="table-scroll" id="benchTableWrap"></div>
+      </div>
+    </div>
+
+    <div id="tab-work" class="tab-panel hidden">
+      <div class="card">
+        <h3>Daily Work Entry (Operation / Marketing / Telecalling / WhatsApp / UDCP / Other)</h3>
+        <div class="row-form">
+          <input id="wDate" type="date" />
+          <select id="wCat"></select>
+          <input id="wHospital" placeholder="Hospital / Client / Group" />
+          <input id="wScope" placeholder="Scope (NABH Full/Entry, NABL, etc.)" />
+          <input id="wContactName" placeholder="Kisse Mile (Contact Person Name)" />
+          <input id="wContactMobile" type="tel" maxlength="15" placeholder="Contact Mobile (Marketing/Lead)" />
+          <input id="wQty" type="number" min="0" max="10000" placeholder="Count (NC / Calls / Groups)" />
+          <input id="wMin" type="number" min="0" max="1440" placeholder="Time Spent (Min)" />
+          <select id="wConv">
+            <option value="">Conversion Status</option>
+            <option>Start within week</option>
+            <option>Next week</option>
+            <option>Next month</option>
+            <option>Not interested</option>
+          </select>
+          <input id="wReason" placeholder="Reason (if Not interested)" />
+          <input id="wNotes" placeholder="Notes" />
+          <button type="button" id="saveLogBtn" onclick="submitWorkLog()">Save Log</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="table-scroll" id="workList"></div>
+      </div>
+    </div>
+
+    <div id="tab-exp" class="tab-panel hidden">
+      <div class="card">
+        <h3>Add Expense (with Evidence URL)</h3>
+        <div class="row-form">
+          <input id="eDate" type="date" />
+          <select id="eCat"><option>Travelling</option><option>Fooding</option><option>Stationery</option><option>Misc</option></select>
+          <input id="eDesc" placeholder="Description (e.g. Sultanpur Bus)" />
+          <input id="eAmt" type="number" min="0" placeholder="Amount (INR)" />
+          <input id="eEv" placeholder="Drive / Bill Evidence URL" />
+          <button type="button" id="saveExpBtn" onclick="submitExpense()">Submit Expense</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Request Tour Advance</h3>
+        <div class="row-form">
+          <input id="aDate" type="date" />
+          <input id="aCity" placeholder="City (e.g. Sultanpur)" />
+          <input id="aAmt" type="number" min="0" placeholder="Amount (INR)" />
+          <input id="aPurpose" placeholder="Purpose" />
+          <button type="button" id="saveAdvBtn" onclick="submitAdvance()">Request Advance</button>
+        </div>
+      </div>
+      <div class="card"><div class="table-scroll" id="expAdvList"></div></div>
+    </div>
+
+    <div id="tab-salary" class="tab-panel hidden">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <h3>Salary Ledger &amp; 4 Sunday Paid Leave</h3>
+          <button type="button" class="secondary no-print" onclick="window.print()">Print / PDF Slip</button>
+        </div>
+        <div class="table-scroll" id="salaryWrap"></div>
+      </div>
+    </div>
+
+    <div id="tab-admin" class="tab-panel hidden">
+      <div class="card">
+        <h3>Approval Queue (Approve / Unapprove with Audit Reason)</h3>
+        <div class="table-scroll" id="queueWrap"></div>
+      </div>
+      <div class="card">
+        <h3>Salary Master Update</h3>
+        <div class="row-form">
+          <select id="sStaff"></select>
+          <input id="sBase" type="number" placeholder="New Base Salary" />
+          <input id="sEff" type="date" />
+          <button type="button" onclick="updateSalary()">Update Salary</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Add Work Category / Benchmark</h3>
+        <div class="row-form">
+          <input id="cName" placeholder="Category Name" />
+          <input id="cGroup" placeholder="Group (Telecalling/Ops/BD)" />
+          <input id="cTarget" type="number" placeholder="Daily Target" />
+          <input id="cMaxMin" type="number" placeholder="Max Min/Unit" />
+          <button type="button" onclick="addCategory()">Add Category</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Add Gazetted Holiday (All Staff)</h3>
+        <div class="row-form">
+          <input id="hDate" type="date" />
+          <input id="hName" placeholder="Holiday Name" />
+          <button type="button" onclick="addHoliday()">Add Holiday</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = 'https://script.google.com/macros/s/AKfycbyK4ODOvZ6QGdBd23hzfXemG8P37v-YSiHrRnyiB5ugYdMeuq0ZDf8PCkLKpFq1IhkO/exec';
+    let STATE = { isAdmin: false, user: null, staff: [], categories: [], holidays: [], logs: [], expenses: [], advances: [], payouts: [] };
+    let ssoTimer = null, lastSsoKey = '';
+    let pendingReq = { work: null, exp: null, adv: null };
+
+    const cleanMobile = v => String(v || '').replace(/\D/g, '').slice(-10);
+    const makeReqId = p => p + '-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
+
+    function fmtCompactNum(v) {
+      const n = Number(v || 0);
+      if (Math.abs(n) >= 1e9) return (n / 1e9).toFixed(1).replace(/\.0$/, '') + 'B';
+      if (Math.abs(n) >= 1e6) return (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M';
+      if (Math.abs(n) >= 1e3) return (n / 1e3).toFixed(1).replace(/\.0$/, '') + 'K';
+      return String(Math.round(n));
+    }
+
+    function drawBarCanvas(canvasId, labels, seriesList) {
+      const c = document.getElementById(canvasId);
+      if (!c) return;
+      const dpr = window.devicePixelRatio || 1;
+      const w = Math.max(320, c.parentElement ? c.parentElement.clientWidth - 28 : (c.clientWidth || 540));
+      const h = 265;
+      c.style.width = '100%';
+      c.style.height = h + 'px';
+      c.width = w * dpr; c.height = h * dpr;
+      const ctx = c.getContext('2d');
+      ctx.scale(dpr, dpr); ctx.clearRect(0, 0, w, h);
+
+      const pad = { top: 34, right: 16, bottom: 72, left: 56 };
+      const plotW = Math.max(120, w - pad.left - pad.right);
+      const plotH = Math.max(95, h - pad.top - pad.bottom);
+      const maxVal = Math.max(10, ...seriesList.flatMap(s => s.data.map(v => Number(v || 0))));
+
+      ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1;
+      for (let i = 0; i <= 4; i++) {
+        const y = pad.top + plotH - (plotH * i) / 4;
+        ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(pad.left + plotW, y); ctx.stroke();
+        ctx.fillStyle = '#64748b'; ctx.font = '11px system-ui'; ctx.textAlign = 'right';
+        ctx.fillText(fmtCompactNum((maxVal * i) / 4), pad.left - 8, y + 4);
+      }
+
+      const n = Math.max(1, labels.length);
+      const groupW = plotW / n;
+      const barW = Math.min(26, Math.max(8, (groupW * 0.68) / Math.max(1, seriesList.length)));
+
+      labels.forEach((lbl, i) => {
+        const gx = pad.left + i * groupW;
+        seriesList.forEach((s, si) => {
+          const val = Number(s.data[i] || 0);
+          const bh = Math.max(0, (val / maxVal) * plotH);
+          const bx = gx + (groupW - barW * seriesList.length) / 2 + si * barW;
+          const by = pad.top + plotH - bh;
+          ctx.fillStyle = s.color;
+          ctx.fillRect(bx, by, Math.max(4, barW - 2), bh);
+          if (val > 0) {
+            ctx.fillStyle = '#0f172a'; ctx.font = 'bold 10px system-ui'; ctx.textAlign = 'center';
+            ctx.fillText(fmtCompactNum(val), bx + Math.max(4, barW - 2) / 2, by - 4);
+          }
+        });
+
+        // Two-line label wrapping so labels never collide horizontally
+        const cleanLbl = String(lbl || '').replace(/\s*-\s*/g, ' ').trim();
+        const words = cleanLbl.split(/\s+/);
+        let line1 = '', line2 = '';
+        for (const word of words) {
+          if ((line1 + ' ' + word).trim().length <= 12 && !line2) line1 = (line1 + ' ' + word).trim();
+          else line2 = (line2 + ' ' + word).trim().slice(0, 14);
+        }
+        ctx.fillStyle = '#334155'; ctx.font = '10.5px system-ui'; ctx.textAlign = 'center';
+        ctx.fillText(line1, gx + groupW / 2, pad.top + plotH + 16);
+        if (line2) ctx.fillText(line2, gx + groupW / 2, pad.top + plotH + 30);
+      });
+
+      let lx = pad.left;
+      seriesList.forEach(s => {
+        ctx.fillStyle = s.color; ctx.fillRect(lx, 8, 12, 12);
+        ctx.fillStyle = '#0f172a'; ctx.font = '11.5px system-ui'; ctx.textAlign = 'left';
+        ctx.fillText(s.label, lx + 17, 18);
+        lx += ctx.measureText(s.label).width + 34;
+      });
+    }
+
+    function setSsoInputsHidden(hide) {
+      ['ssoMobile', 'ssoPass'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle('hidden', Boolean(hide));
+      });
+    }
+
+    function applySsoPayload(payload, autoSync = true) {
+      const mob = cleanMobile(payload && payload.mobile);
+      if (!mob) return;
+      const pass = String((payload && payload.password) || '');
+      const key = mob + '|' + pass;
+      document.getElementById('ssoMobile').value = mob;
+      if (pass) document.getElementById('ssoPass').value = pass;
+      localStorage.setItem('umb_sso_mobile', mob);
+      setSsoInputsHidden(true);
+      if (autoSync && key !== lastSsoKey) {
+        lastSsoKey = key;
+        clearTimeout(ssoTimer);
+        ssoTimer = setTimeout(() => loadPortal(), 120);
+      }
+    }
+
+    const params = new URLSearchParams(location.search);
+    const initialMobile = cleanMobile(params.get('mobile') || params.get('mob') || params.get('phone') || localStorage.getItem('umb_sso_mobile') || localStorage.getItem('userMobile') || '');
+    const initialPass = params.get('pass') || params.get('password') || '';
+    const initialRole = params.get('role') || localStorage.getItem('umb_sso_role') || '';
+    if (initialMobile) {
+      document.getElementById('ssoMobile').value = initialMobile;
+      if (initialPass) document.getElementById('ssoPass').value = initialPass;
+      if (params.get('mobile') || params.get('mob') || params.get('phone')) setSsoInputsHidden(true);
+    }
+
+    const today = new Date().toISOString().slice(0, 10);
+    ['wDate', 'eDate', 'aDate', 'sEff', 'hDate'].forEach(id => { const el = document.getElementById(id); if (el) el.value = today; });
+
+    window.addEventListener('message', ev => {
+      const d = ev && ev.data ? ev.data : {};
+      if (d.type === 'UMBRELLA_SSO') applySsoPayload(d, true);
+    });
+
+    function showBanner(msg, type = '') {
+      const b = document.getElementById('statusBanner');
+      if (!msg) { b.classList.add('hidden'); return; }
+      b.textContent = msg;
+      b.className = 'status-banner ' + type;
+    }
+
+    function switchTab(name) {
+      document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById('tab-' + name).classList.remove('hidden');
+      if (name === 'dash') renderDashboardAnalysis();
+    }
+
+    async function apiPost(payload) {
+      const mobile = cleanMobile(document.getElementById('ssoMobile').value);
+      const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ ...payload, actorMobile: mobile }) });
+      return res.json();
+    }
+
+    async function loadPortal() {
+      const mobile = cleanMobile(document.getElementById('ssoMobile').value);
+      const pass = document.getElementById('ssoPass').value.trim();
+      const syncBtn = document.getElementById('syncBtn');
+      if (!mobile) { setSsoInputsHidden(false); showBanner('Master Portal se SSO link ke saath kholen ya Mobile daal kar Sync dabayein.'); return; }
+      syncBtn.disabled = true;
+      localStorage.setItem('umb_sso_mobile', mobile);
+      showBanner('Syncing with Umbrella Master DB...', '');
+      try {
+        const res = await fetch(`${API_URL}?action=bootstrap&mobile=${encodeURIComponent(mobile)}&pass=${encodeURIComponent(pass)}`);
+        const data = await res.json();
+        if (!data.ok) { setSsoInputsHidden(false); showBanner(data.error || 'Sync failed', 'err'); return; }
+        STATE = data;
+        lastSsoKey = mobile + '|' + pass;
+        const labelName = (data.user && (data.user.Name || data.user.Full_Name)) || mobile;
+        showBanner(`Synced: ${labelName} (${data.isAdmin ? 'Admin' : 'Staff'})`, 'ok');
+        renderAll();
+      } catch (err) {
+        showBanner('Network / CORS error: ' + err.message, 'err');
+      } finally { syncBtn.disabled = false; }
+    }
+
+    function sanitizeQty(raw) {
+      const s = String(raw ?? '').trim();
+      if (s === '') return { ok: true, val: 0 };
+      const digitsOnly = s.replace(/\D/g, '');
+      if (digitsOnly.length >= 10) return { ok: false, msg: '10-digit mobile number Qty mein save nahi hoga — sahi count likhein.' };
+      const n = Number(s);
+      if (!Number.isFinite(n) || n < 0) return { ok: false, msg: 'Qty valid non-negative number hona chahiye.' };
+      if (Math.trunc(Math.abs(n)) >= 1000000000) return { ok: false, msg: 'Qty value bahut bada hai (mobile/ID jaisa) — sahi count likhein.' };
+      return { ok: true, val: n };
+    }
+
+    function extractContactMeta(r) {
+      let person = String(r.Contact_Person || r.Contact_Name || '').trim();
+      let mobile = cleanMobile(r.Contact_Mobile || r.Lead_Mobile || '');
+      const rawNotes = String(r.Notes || '');
+      const m = rawNotes.match(/\[Contact:\s*([^|\]]*)\s*\|\s*Mob:\s*([^\]]*)\]/i);
+      if (m) {
+        if (!person) person = String(m[1] || '').trim();
+        if (!mobile) mobile = cleanMobile(m[2] || '');
+      }
+      const cleanNote = rawNotes.replace(/\[Contact:[^\]]*\]/gi, '').trim();
+      return { person, mobile, cleanNote };
+    }
+
+    function filterLogsByPeriod(logs, period) {
+      if (period === 'all') return logs;
+      const now = new Date();
+      const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      if (period === 'weekly') start.setDate(start.getDate() - 6);
+      if (period === 'monthly') start.setDate(1);
+      const startStr = start.toISOString().slice(0, 10);
+      const todayStr = now.toISOString().slice(0, 10);
+      return logs.filter(r => {
+        const d = String(r.Date || '').slice(0, 10);
+        if (!d) return false;
+        if (period === 'daily') return d === todayStr;
+        return d >= startStr && d <= todayStr;
+      });
+    }
+
+    function computeDailyScorePct(logs) {
+      const todayLogs = logs.filter(r => String(r.Date || '').slice(0, 10) === today);
+      const cats = (STATE.categories || []).filter(c => Number(c.Benchmark_Daily_Target || 0) > 0);
+      if (!cats.length) return { pct: 0, bars: [], todayLogs };
+      let sumPct = 0;
+      const bars = cats.map(c => {
+        const actual = todayLogs.filter(r => String(r.Category_ID) === String(c.Category_ID) || String(r.Category_Name) === String(c.Category_Name))
+          .reduce((s, r) => s + (sanitizeQty(r.Quantity_Count).ok ? Number(r.Quantity_Count || 0) : 0), 0);
+        const target = Number(c.Benchmark_Daily_Target || 1);
+        const pct = Math.min(100, Math.round((actual / target) * 100));
+        sumPct += pct;
+        return { name: c.Category_Name, actual, target, pct };
+      });
+      return { pct: Math.round(sumPct / cats.length), bars, todayLogs };
+    }
+
+    function renderByoraTable(rows) {
+      return `<table><thead><tr>
+        <th>Date</th><th>Staff</th><th>Category</th><th>Hospital / Client</th><th>Scope</th>
+        <th>Kisse Mile</th><th>Contact Mobile</th><th>Qty</th><th>Min</th><th>Conversion</th>
+        <th>Reason / Notes</th><th>Holiday</th><th>Approval</th><th>Approved By</th>
+      </tr></thead><tbody>${
+        rows.map(r => {
+          const qCheck = sanitizeQty(r.Quantity_Count);
+          const qBadge = qCheck.ok ? r.Quantity_Count : `<span class="badge bad" title="Invalid 10-digit entry">${r.Quantity_Count}</span>`;
+          const meta = extractContactMeta(r);
+          const notes = [r.Reason_If_Not_Interested, meta.cleanNote].filter(Boolean).join(' • ');
+          const st = r.Approval_Status || 'Pending';
+          const stCls = st === 'Approved' ? 'ok' : (st === 'Unapproved' ? 'bad' : 'warn');
+          const byText = r.Approved_By ? `${r.Approved_By}${r.Approved_At ? ' (' + String(r.Approved_At).slice(0,10) + ')' : ''}` : '-';
+          return `<tr>
+            <td>${r.Date || ''}</td><td>${r.Staff_Name || ''}</td><td>${r.Category_Name || ''}</td>
+            <td>${r.Hospital_Client || '-'}</td><td>${r.Work_Scope || '-'}</td>
+            <td>${meta.person || '-'}</td><td>${meta.mobile || '-'}</td>
+            <td>${qBadge}</td><td>${r.Time_Spent_Min || 0}</td>
+            <td>${r.Conversion_Status || '-'}</td><td>${notes || '-'}</td>
+            <td>${r.Worked_On_Holiday || 'NO'}</td>
+            <td><span class="badge ${stCls}">${st}</span></td>
+            <td>${byText}</td>
+          </tr>`;
+        }).join('') || '<tr><td colspan="14">No work logs found.</td></tr>'
+      }</tbody></table>`;
+    }
+
+    function renderDashboardAnalysis() {
+      const period = document.getElementById('periodFilter').value || 'monthly';
+      const staffSel = document.getElementById('staffFilter');
+      const selectedStaff = STATE.isAdmin ? (staffSel.value || 'ALL') : 'ME';
+      let baseLogs = STATE.logs || [];
+      if (!STATE.isAdmin) {
+        const myName = String((STATE.user && STATE.user.Name) || '').toLowerCase();
+        const myId = String((STATE.user && STATE.user.Staff_ID) || '');
+        baseLogs = baseLogs.filter(r => String(r.Staff_ID) === myId || String(r.Staff_Name || '').toLowerCase() === myName);
+      } else if (selectedStaff !== 'ALL') {
+        baseLogs = baseLogs.filter(r => String(r.Staff_ID) === selectedStaff);
+      }
+
+      const scoreObj = computeDailyScorePct(baseLogs);
+      const ring = document.getElementById('myScoreVal');
+      ring.textContent = scoreObj.pct + '%';
+      ring.style.background = scoreObj.pct >= 80 ? '#dcfce7' : (scoreObj.pct >= 40 ? '#fef3c7' : '#fee2e2');
+      ring.style.color = scoreObj.pct >= 80 ? '#15803d' : (scoreObj.pct >= 40 ? '#b45309' : '#dc2626');
+      document.getElementById('myScoreSub').textContent = `Aaj ke ${scoreObj.todayLogs.length} logs ke hisaab se overall target completion (${scoreObj.pct}% of 100%).`;
+
+      document.getElementById('categoryBars').innerHTML = scoreObj.bars.map(b => {
+        const cls = b.pct >= 80 ? 'ok' : (b.pct >= 40 ? 'warn' : '');
+        return `<div class="prog-row">
+          <div class="prog-head"><span><b>${b.name}</b></span><span>${b.actual} / ${b.target} (${b.pct}%)</span></div>
+          <div class="prog-bar"><div class="prog-fill ${cls}" style="width:${b.pct}%"></div></div>
+        </div>`;
+      }).join('') || '<small>No active categories.</small>';
+
+      const scopedLogs = filterLogsByPeriod(baseLogs, period);
+      const validQtySum = scopedLogs.reduce((s, r) => { const q = sanitizeQty(r.Quantity_Count); return s + (q.ok ? q.val : 0); }, 0);
+      const invalidCount = scopedLogs.filter(r => !sanitizeQty(r.Quantity_Count).ok).length;
+      const appExp = (STATE.expenses || []).filter(r => r.Approval_Status === 'Approved').reduce((s, r) => s + Number(r.Amount || 0), 0);
+      const appAdv = (STATE.advances || []).filter(r => r.Approval_Status === 'Approved').reduce((s, r) => s + Number(r.Amount || 0), 0);
+      const pendingCnt = (STATE.expenses || []).filter(r => r.Approval_Status === 'Pending').length + (STATE.advances || []).filter(r => r.Approval_Status === 'Pending').length;
+
+      document.getElementById('kpis').innerHTML = `
+        <div class="card"><div>Total Output Count</div><div class="kpi-val">${validQtySum}</div><small>${invalidCount ? invalidCount + ' invalid 10-digit rows excluded' : 'Clean numeric sum'}</small></div>
+        <div class="card"><div>Approved Expenses</div><div class="kpi-val">₹${appExp}</div></div>
+        <div class="card"><div>Approved Advances</div><div class="kpi-val">₹${appAdv}</div></div>
+        <div class="card"><div>Pending Approvals</div><div class="kpi-val">${pendingCnt}</div></div>
+      `;
+
+      const byStaff = {};
+      scopedLogs.forEach(r => {
+        const key = r.Staff_Name || r.Staff_ID || 'Staff';
+        if (!byStaff[key]) byStaff[key] = { name: key, logs: 0, qty: 0, mins: 0, days: new Set() };
+        byStaff[key].logs += 1;
+        const q = sanitizeQty(r.Quantity_Count);
+        byStaff[key].qty += q.ok ? q.val : 0;
+        byStaff[key].mins += Number(r.Time_Spent_Min || 0);
+        if (r.Date) byStaff[key].days.add(String(r.Date).slice(0, 10));
+      });
+      const staffList = Object.values(byStaff);
+      document.getElementById('staffScoreWrap').innerHTML = `<table><thead><tr>
+        <th>Staff</th><th>Active Days</th><th>Logs</th><th>Clean Qty</th><th>Total Mins</th><th>Avg Qty/Day</th>
+      </tr></thead><tbody>${
+        staffList.map(s => `<tr><td><b>${s.name}</b></td><td>${s.days.size}</td><td>${s.logs}</td><td>${s.qty}</td><td>${s.mins}</td><td>${s.days.size ? (s.qty / s.days.size).toFixed(1) : 0}</td></tr>`).join('') || '<tr><td colspan="6">No records</td></tr>'
+      }</tbody></table>`;
+
+      document.getElementById('benchTableWrap').innerHTML = renderByoraTable(scopedLogs.slice(0, 50));
+
+      const catLabels = (STATE.categories || []).slice(0, 7).map(c => c.Category_Name);
+      const catTargets = (STATE.categories || []).slice(0, 7).map(c => Number(c.Benchmark_Daily_Target || 0));
+      const catActuals = (STATE.categories || []).slice(0, 7).map(c => scopedLogs
+        .filter(r => String(r.Category_ID) === String(c.Category_ID) || String(r.Category_Name) === String(c.Category_Name))
+        .reduce((s, r) => s + (sanitizeQty(r.Quantity_Count).ok ? Number(r.Quantity_Count || 0) : 0), 0));
+
+      drawBarCanvas('benchChart', catLabels, [
+        { label: 'Actual Qty', data: catActuals, color: '#b91c1c' },
+        { label: 'Benchmark Target', data: catTargets, color: '#f59e0b' }
+      ]);
+      drawBarCanvas('staffChart', staffList.map(s => s.name), [
+        { label: 'Clean Output Qty', data: staffList.map(s => s.qty), color: '#15803d' }
+      ]);
+    }
+
+    function exportAdminReport(mode) {
+      document.getElementById('periodFilter').value = mode;
+      renderDashboardAnalysis();
+      const actor = (STATE.user && (STATE.user.Name || STATE.user.Mobile_Number)) || 'User';
+      document.getElementById('printMeta').textContent = `Report Mode: ${mode.toUpperCase()} | Generated By: ${actor} | Date: ${new Date().toLocaleString('en-IN')}`;
+      switchTab('dash');
+      setTimeout(() => window.print(), 250);
+    }
+
+    function renderAll() {
+      const u = STATE.user || {};
+      const roleText = STATE.isAdmin ? 'Admin' : (initialRole || 'Staff');
+      document.getElementById('userLabel').textContent = (u.Name || u.Full_Name || u.Mobile_Number || 'Always and Anywhere With You') + ' • ' + roleText;
+
+      const sheetBtn = document.getElementById('sheetBtn');
+      const adminTabBtn = document.getElementById('adminTabBtn');
+      const staffFilter = document.getElementById('staffFilter');
+      if (STATE.isAdmin && STATE.sheetUrl) {
+        sheetBtn.href = STATE.sheetUrl; sheetBtn.classList.remove('hidden'); adminTabBtn.classList.remove('hidden');
+        staffFilter.classList.remove('hidden');
+        staffFilter.innerHTML = '<option value="ALL">All P10 Staff</option>' + (STATE.staff || []).map(s => `<option value="${s.Staff_ID}">${s.Name || s.Full_Name}</option>`).join('');
+      } else {
+        sheetBtn.classList.add('hidden'); sheetBtn.removeAttribute('href'); adminTabBtn.classList.add('hidden'); staffFilter.classList.add('hidden');
+      }
+
+      document.getElementById('wCat').innerHTML = (STATE.categories || []).map(c => `<option value="${c.Category_ID}" data-name="${c.Category_Name}">${c.Category_Name} (Target: ${c.Benchmark_Daily_Target})</option>`).join('');
+      document.getElementById('sStaff').innerHTML = (STATE.staff || []).map(s => `<option value="${s.Staff_ID}">${s.Name || s.Full_Name} (₹${s.Base_Salary})</option>`).join('');
+      document.getElementById('workList').innerHTML = `<h4>Full Work Byora (${(STATE.logs || []).length})</h4>` + renderByoraTable(STATE.logs || []);
+
+      document.getElementById('expAdvList').innerHTML = `
+        <h4>Expenses</h4>
+        <table><thead><tr><th>Date</th><th>Staff</th><th>Desc</th><th>Amt</th><th>Bill</th><th>Status</th></tr></thead><tbody>${
+          (STATE.expenses || []).map(r => `<tr><td>${r.Date}</td><td>${r.Staff_Name}</td><td>${r.Description}</td><td>₹${r.Amount}</td><td>${r.Evidence_URL ? `<a href="${r.Evidence_URL}" target="_blank" rel="noopener noreferrer">View</a>` : '<span class="badge warn">Missing Bill</span>'}</td><td><span class="badge ${r.Approval_Status==='Approved'?'ok':''}">${r.Approval_Status}</span></td></tr>`).join('')
+        }</tbody></table>
+        <h4 style="margin-top:14px;">Advances</h4>
+        <table><thead><tr><th>Req Date</th><th>Staff</th><th>City</th><th>Amt</th><th>Status</th></tr></thead><tbody>${
+          (STATE.advances || []).map(r => `<tr><td>${r.Request_Date}</td><td>${r.Staff_Name}</td><td>${r.Tour_City}</td><td>₹${r.Amount}</td><td><span class="badge ${r.Approval_Status==='Approved'?'ok':''}">${r.Approval_Status}</span></td></tr>`).join('')
+        }</tbody></table>
+      `;
+
+      const salRows = (STATE.staff || []).map(s => {
+        const exp = (STATE.expenses || []).filter(r => String(r.Staff_ID) === String(s.Staff_ID) && r.Approval_Status === 'Approved').reduce((a, b) => a + Number(b.Amount || 0), 0);
+        const adv = (STATE.advances || []).filter(r => String(r.Staff_ID) === String(s.Staff_ID) && r.Approval_Status === 'Approved').reduce((a, b) => a + Number(b.Amount || 0), 0);
+        const net = Number(s.Base_Salary || 0) + exp - adv;
+        return `<tr><td>${s.Name || s.Full_Name}</td><td>₹${s.Base_Salary}</td><td>4 Sun + ${(STATE.holidays || []).length} Gaz.</td><td>+₹${exp}</td><td>-₹${adv}</td><td><b>₹${net}</b></td></tr>`;
+      }).join('');
+      document.getElementById('salaryWrap').innerHTML = `<table><thead><tr><th>Staff</th><th>Base</th><th>Paid Leaves</th><th>Approved Exp</th><th>Approved Adv</th><th>Net Payable</th></tr></thead><tbody>${salRows}</tbody></table>`;
+
+      if (STATE.isAdmin) {
+        const qRows = [
+          ...(STATE.logs || []).map(r => {
+            const id = String(r.Log_ID || r.ID || r.Work_ID || r['Log ID'] || '').trim();
+            return {
+              tab: 'logs',
+              id,
+              who: r.Staff_Name || r.Staff_ID || '-',
+              desc: `Work: ${r.Category_Name || '-'} • ${r.Hospital_Client || '-'} (Qty: ${r.Quantity_Count ?? 0})`,
+              status: r.Approval_Status || 'Pending',
+              by: r.Approved_By || '-'
+            };
+          }),
+          ...(STATE.expenses || []).map(r => ({
+            tab: 'expenses',
+            id: String(r.Expense_ID || r.ID || '').trim(),
+            who: r.Staff_Name || r.Staff_ID || '-',
+            desc: `Exp: ${r.Description || '-'} (₹${r.Amount || 0})`,
+            status: r.Approval_Status || 'Pending',
+            by: r.Approved_By || '-'
+          })),
+          ...(STATE.advances || []).map(r => ({
+            tab: 'advances',
+            id: String(r.Advance_ID || r.ID || '').trim(),
+            who: r.Staff_Name || r.Staff_ID || '-',
+            desc: `Adv: ${r.Tour_City || '-'} (₹${r.Amount || 0})`,
+            status: r.Approval_Status || 'Pending',
+            by: r.Approved_By || '-'
+          }))
+        ].map(q => {
+          const dis = q.id ? '' : 'disabled title="Sheet me ID missing hai"';
+          return `<tr>
+            <td>${q.who}</td>
+            <td>${q.desc}</td>
+            <td>${q.status}</td>
+            <td>${q.by}</td>
+            <td>
+              <button type="button" class="ok" ${dis} onclick="decide('${q.tab}','${q.id}','Approved', this)">Approve</button>
+              <button type="button" class="warn" ${dis} onclick="decide('${q.tab}','${q.id}','Unapproved', this)">Unapprove</button>
+            </td>
+          </tr>`;
+        }).join('');
+        document.getElementById('queueWrap').innerHTML =
+          `<table><thead><tr><th>Staff</th><th>Item</th><th>Status</th><th>Approved By</th><th>Action</th></tr></thead><tbody>${qRows || '<tr><td colspan="5">Queue empty</td></tr>'}</tbody></table>`;
+      }
+      renderDashboardAnalysis();
+    }
+
+    async function submitWorkLog() {
+      const btn = document.getElementById('saveLogBtn');
+      if (btn.disabled) return;
+      const qCheck = sanitizeQty(wQty.value);
+      if (!qCheck.ok) { showBanner(qCheck.msg, 'err'); return; }
+      const contactPerson = wContactName.value.trim();
+      const contactMob = cleanMobile(wContactMobile.value);
+      const sel = document.getElementById('wCat');
+      const opt = sel.options[sel.selectedIndex];
+      const reqId = pendingReq.work || makeReqId('LOG');
+      pendingReq.work = reqId;
+      btn.disabled = true; btn.textContent = 'Saving...';
+      const packedNotes = (wNotes.value || '').trim();
+      try {
+        const out = await apiPost({
+          action: 'addWorkLog', reqId,
+          data: {
+            Date: wDate.value, Category_ID: sel.value, Category_Name: opt ? opt.dataset.name : '',
+            Hospital_Client: wHospital.value, Work_Scope: wScope.value,
+            Contact_Person: contactPerson, Contact_Mobile: contactMob,
+            Quantity_Count: qCheck.val, Time_Spent_Min: wMin.value,
+            Conversion_Status: wConv.value, Reason_If_Not_Interested: wReason.value,
+            Notes: packedNotes, Req_ID: reqId
+          }
+        });
+        if (out.ok) {
+          pendingReq.work = null;
+          wHospital.value = ''; wScope.value = ''; wContactName.value = ''; wContactMobile.value = '';
+          wQty.value = ''; wMin.value = ''; wReason.value = ''; wNotes.value = '';
+          await loadPortal();
+        } else showBanner(out.error, 'err');
+      } finally { btn.disabled = false; btn.textContent = 'Save Log'; }
+    }
+
+    async function submitExpense() {
+      const btn = document.getElementById('saveExpBtn');
+      if (btn.disabled) return;
+      const reqId = pendingReq.exp || makeReqId('EXP');
+      pendingReq.exp = reqId;
+      btn.disabled = true; btn.textContent = 'Saving...';
+      try {
+        const out = await apiPost({ action: 'addExpense', reqId, data: { Date: eDate.value, Category: eCat.value, Description: eDesc.value, Amount: eAmt.value, Evidence_URL: eEv.value, Req_ID: reqId } });
+        if (out.ok) { pendingReq.exp = null; eDesc.value = ''; eAmt.value = ''; eEv.value = ''; await loadPortal(); }
+        else showBanner(out.error, 'err');
+      } finally { btn.disabled = false; btn.textContent = 'Submit Expense'; }
+    }
+
+    async function submitAdvance() {
+      const btn = document.getElementById('saveAdvBtn');
+      if (btn.disabled) return;
+      const reqId = pendingReq.adv || makeReqId('ADV');
+      pendingReq.adv = reqId;
+      btn.disabled = true; btn.textContent = 'Saving...';
+      try {
+        const out = await apiPost({ action: 'addAdvance', reqId, data: { Travel_Date: aDate.value, Tour_City: aCity.value, Amount: aAmt.value, Purpose: aPurpose.value, Req_ID: reqId } });
+        if (out.ok) { pendingReq.adv = null; aCity.value = ''; aAmt.value = ''; aPurpose.value = ''; await loadPortal(); }
+        else showBanner(out.error, 'err');
+      } finally { btn.disabled = false; btn.textContent = 'Request Advance'; }
+    }
+
+    async function decide(tab, id, status, btn) {
+      if (!id) {
+        showBanner('Is row me Log_ID / Expense_ID blank hai. Google Sheet me Column A check karein.', 'err');
+        return;
+      }
+      const reason = status === 'Unapproved' ? prompt('Unapprove karne ka reason likhein:') : '';
+      if (status === 'Unapproved' && !reason) return;
+      const oldText = btn ? btn.textContent : '';
+      if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
+      try {
+        const out = await apiPost({ action: 'setApproval', tab, id, status, reason });
+        if (out && out.ok) {
+          showBanner(`${status} saved (${id})`, 'ok');
+          await loadPortal();
+        } else {
+          showBanner((out && out.error) || 'Approval failed — backend check karein.', 'err');
+          alert((out && out.error) || 'Approval failed');
+        }
+      } catch (err) {
+        showBanner('Network error: ' + err.message, 'err');
+        alert('Network error: ' + err.message);
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = oldText; }
+      }
+    }
+    async function updateSalary() { const out = await apiPost({ action: 'updateSalary', Staff_ID: sStaff.value, Base_Salary: sBase.value, Effective_Date: sEff.value, Status: 'Active' }); if (out.ok) loadPortal(); else showBanner(out.error, 'err'); }
+    async function addCategory() { const out = await apiPost({ action: 'addCategory', data: { Category_Name: cName.value, Work_Group: cGroup.value, Benchmark_Daily_Target: cTarget.value, Max_Minutes_Per_Unit: cMaxMin.value } }); if (out.ok) loadPortal(); else showBanner(out.error, 'err'); }
+    async function addHoliday() { const out = await apiPost({ action: 'addHoliday', data: { Holiday_Date: hDate.value, Holiday_Name: hName.value, Holiday_Type: 'Gazetted', Scope: 'All Staff' } }); if (out.ok) loadPortal(); else showBanner(out.error, 'err'); }
+
+    if (initialMobile) loadPortal(); else { setSsoInputsHidden(false); showBanner('Master Portal se SSO link ke saath kholen ya Mobile daal kar Sync dabayein.'); }
+  </script>
+</body>
+</html>
