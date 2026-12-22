@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Umbrella Operations & Ledger Hub</title>
+  <style>
+    :root {
+      --red: #b91c1c;
+      --red-dark: #7f1d1d;
+      --gold: #f59e0b;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --ok: #15803d;
+      --warn: #b45309;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    header {
+      background: linear-gradient(90deg, var(--red-dark), var(--red));
+      color: #fff; padding: 14px 20px; display: flex; flex-wrap: wrap;
+      align-items: center; justify-content: space-between; gap: 12px;
+      border-bottom: 3px solid var(--gold);
+    }
+    .brand { font-weight: 700; font-size: 1.1rem; }
+    .brand small { display: block; color: #fde68a; font-weight: 500; font-size: 0.78rem; }
+    .top-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    button, select, input {
+      padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border); font-size: 0.9rem;
+    }
+    button { cursor: pointer; background: var(--red); color: #fff; border: none; font-weight: 600; }
+    button.secondary { background: #fff; color: var(--text); border: 1px solid var(--border); }
+    button.ok { background: var(--ok); }
+    button.warn { background: var(--warn); }
+    .container { max-width: 1240px; margin: 18px auto; padding: 0 16px; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .tab { background: #fff; color: var(--text); border: 1px solid var(--border); }
+    .tab.active { background: var(--red); color: #fff; border-color: var(--red); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 14px; }
+    .kpi-val { font-size: 1.45rem; font-weight: 800; margin-top: 4px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { background: #f1f5f9; font-weight: 700; }
+    .row-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+    .badge { padding: 3px 8px; border-radius: 999px; font-size: 0.76rem; font-weight: 700; background: #e2e8f0; }
+    .badge.ok { background: #dcfce7; color: var(--ok); }
+    .badge.warn { background: #fef3c7; color: var(--warn); }
+    .hidden { display: none !important; }
+    @media print { .no-print { display: none !important; } }
+  </style>
+</head>
+<body>
+  <header class="no-print">
+    <div class="brand">
+      Umbrella Operations &amp; Ledger Hub
+      <small>Always and Anywhere With You</small>
+    </div>
+    <div class="top-actions">
+      <input id="ssoEmail" type="email" placeholder="SSO Email (e.g. drkshitijqm5@gmail.com)" />
+      <button onclick="loadPortal()">Sync</button>
+      <a id="sheetBtn" class="hidden" target="_blank" rel="noopener" style="background:#fde68a;color:#7f1d1d;padding:8px 12px;border-radius:8px;text-decoration:none;font-weight:700;">Open Sheet</a>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="tabs no-print">
+      <button class="tab active" data-tab="dash" onclick="switchTab('dash')">Dashboard</button>
+      <button class="tab" data-tab="work" onclick="switchTab('work')">Daily Work Log</button>
+      <button class="tab" data-tab="exp" onclick="switchTab('exp')">Expenses &amp; Advance</button>
+      <button class="tab" data-tab="salary" onclick="switchTab('salary')">Salary &amp; Slip</button>
+      <button class="tab hidden" id="adminTabBtn" data-tab="admin" onclick="switchTab('admin')">Admin Control</button>
+    </div>
+
+    <div id="tab-dash" class="tab-panel">
+      <div class="grid" id="kpis"></div>
+      <div class="card">
+        <h3>Productivity &amp; Benchmark Summary</h3>
+        <div id="benchTableWrap"></div>
+      </div>
+    </div>
+
+    <div id="tab-work" class="tab-panel hidden">
+      <div class="card">
+        <h3>Daily Work Entry (Operation / Marketing / Telecalling / WhatsApp / UDCP / Other)</h3>
+        <div class="row-form">
+          <input id="wDate" type="date" />
+          <select id="wCat"></select>
+          <input id="wHospital" placeholder="Hospital / Client / Group" />
+          <input id="wScope" placeholder="Scope (NABH Full/Entry, NABL, etc.)" />
+          <input id="wQty" type="number" placeholder="Count (NC / Calls / Groups)" />
+          <input id="wMin" type="number" placeholder="Time Spent (Min)" />
+          <select id="wConv">
+            <option value="">Conversion Status</option>
+            <option>Start within week</option>
+            <option>Next week</option>
+            <option>Next month</option>
+            <option>Not interested</option>
+          </select>
+          <input id="wReason" placeholder="Reason (if Not interested)" />
+          <input id="wNotes" placeholder="Notes" />
+          <button onclick="submitWorkLog()">Save Log</button>
+        </div>
+      </div>
+      <div class="card" id="workList"></div>
+    </div>
+
+    <div id="tab-exp" class="tab-panel hidden">
+      <div class="card">
+        <h3>Add Expense (with Evidence URL)</h3>
+        <div class="row-form">
+          <input id="eDate" type="date" />
+          <select id="eCat"><option>Travelling</option><option>Fooding</option><option>Stationery</option><option>Misc</option></select>
+          <input id="eDesc" placeholder="Description (e.g. Sultanpur Bus)" />
+          <input id="eAmt" type="number" placeholder="Amount (INR)" />
+          <input id="eEv" placeholder="Drive / Bill Evidence URL" />
+          <button onclick="submitExpense()">Submit Expense</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Request Tour Advance</h3>
+        <div class="row-form">
+          <input id="aDate" type="date" />
+          <input id="aCity" placeholder="City (e.g. Sultanpur)" />
+          <input id="aAmt" type="number" placeholder="Amount (INR)" />
+          <input id="aPurpose" placeholder="Purpose" />
+          <button onclick="submitAdvance()">Request Advance</button>
+        </div>
+      </div>
+      <div class="card" id="expAdvList"></div>
+    </div>
+
+    <div id="tab-salary" class="tab-panel hidden">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <h3>Salary Ledger &amp; 4 Sunday Paid Leave</h3>
+          <button class="secondary no-print" onclick="window.print()">Print / PDF Slip</button>
+        </div>
+        <div id="salaryWrap"></div>
+      </div>
+    </div>
+
+    <div id="tab-admin" class="tab-panel hidden">
+      <div class="card">
+        <h3>Approval Queue (Approve / Unapprove with Audit Reason)</h3>
+        <div id="queueWrap"></div>
+      </div>
+      <div class="card">
+        <h3>Salary Master Update</h3>
+        <div class="row-form">
+          <select id="sStaff"></select>
+          <input id="sBase" type="number" placeholder="New Base Salary" />
+          <input id="sEff" type="date" />
+          <button onclick="updateSalary()">Update Salary</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Add Work Category / Benchmark</h3>
+        <div class="row-form">
+          <input id="cName" placeholder="Category Name" />
+          <input id="cGroup" placeholder="Group (Telecalling/Ops/BD)" />
+          <input id="cTarget" type="number" placeholder="Daily Target" />
+          <input id="cMaxMin" type="number" placeholder="Max Min/Unit" />
+          <button onclick="addCategory()">Add Category</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Add Gazetted Holiday (All Staff)</h3>
+        <div class="row-form">
+          <input id="hDate" type="date" />
+          <input id="hName" placeholder="Holiday Name" />
+          <button onclick="addHoliday()">Add Holiday</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Replace with your deployed Google Apps Script Web App URL
+    const API_URL = 'https://script.google.com/macros/s/AKfycbyK4ODOvZ6QGdBd23hzfXemG8P37v-YSiHrRnyiB5ugYdMeuq0ZDf8PCkLKpFq1IhkO/exec';
+    let STATE = { isAdmin: false, user: null, staff: [], categories: [], holidays: [], logs: [], expenses: [], advances: [], payouts: [] };
+
+    const params = new URLSearchParams(location.search);
+    const initialEmail = params.get('email') || localStorage.getItem('umb_sso_email') || 'drkshitijqm5@gmail.com';
+    document.getElementById('ssoEmail').value = initialEmail;
+    const today = new Date().toISOString().slice(0, 10);
+    ['wDate', 'eDate', 'aDate', 'sEff', 'hDate'].forEach(id => { const el = document.getElementById(id); if (el) el.value = today; });
+
+    function switchTab(name) {
+      document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById('tab-' + name).classList.remove('hidden');
+    }
+
+    async function apiPost(payload) {
+      const email = document.getElementById('ssoEmail').value.trim();
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        body: JSON.stringify({ ...payload, actorEmail: email })
+      });
+      return res.json();
+    }
+
+    async function loadPortal() {
+      const email = document.getElementById('ssoEmail').value.trim();
+      localStorage.setItem('umb_sso_email', email);
+      if (!API_URL.startsWith('http')) {
+        alert('Please set API_URL in index.html first.');
+        return;
+      }
+      const res = await fetch(`${API_URL}?action=bootstrap&email=${encodeURIComponent(email)}`);
+      const data = await res.json();
+      if (!data.ok) return alert(data.error || 'Sync failed');
+      STATE = data;
+      renderAll();
+    }
+
+    function renderAll() {
+      const sheetBtn = document.getElementById('sheetBtn');
+      const adminTabBtn = document.getElementById('adminTabBtn');
+      if (STATE.isAdmin && STATE.sheetUrl) {
+        sheetBtn.href = STATE.sheetUrl;
+        sheetBtn.classList.remove('hidden');
+        adminTabBtn.classList.remove('hidden');
+      } else {
+        sheetBtn.classList.add('hidden');
+        sheetBtn.removeAttribute('href');
+        adminTabBtn.classList.add('hidden');
+      }
+
+      const totalQty = STATE.logs.reduce((s, r) => s + Number(r.Quantity_Count || 0), 0);
+      const appExp = STATE.expenses.filter(r => r.Approval_Status === 'Approved').reduce((s, r) => s + Number(r.Amount || 0), 0);
+      const appAdv = STATE.advances.filter(r => r.Approval_Status === 'Approved').reduce((s, r) => s + Number(r.Amount || 0), 0);
+      const pendingCnt = STATE.expenses.filter(r => r.Approval_Status === 'Pending').length + STATE.advances.filter(r => r.Approval_Status === 'Pending').length;
+
+      document.getElementById('kpis').innerHTML = `
+        <div class="card"><div>Total Output Count</div><div class="kpi-val">${totalQty}</div></div>
+        <div class="card"><div>Approved Expenses</div><div class="kpi-val">₹${appExp}</div></div>
+        <div class="card"><div>Approved Advances</div><div class="kpi-val">₹${appAdv}</div></div>
+        <div class="card"><div>Pending Approvals</div><div class="kpi-val">${pendingCnt}</div></div>
+      `;
+
+      document.getElementById('wCat').innerHTML = STATE.categories.map(c => `<option value="${c.Category_ID}" data-name="${c.Category_Name}">${c.Category_Name} (Target: ${c.Benchmark_Daily_Target})</option>`).join('');
+      document.getElementById('sStaff').innerHTML = STATE.staff.map(s => `<option value="${s.Staff_ID}">${s.Name} (₹${s.Base_Salary})</option>`).join('');
+
+      document.getElementById('benchTableWrap').innerHTML = `<table><thead><tr><th>Date</th><th>Staff</th><th>Category</th><th>Qty</th><th>Min</th><th>Holiday Work</th></tr></thead><tbody>${
+        STATE.logs.slice(0, 30).map(r => `<tr><td>${r.Date}</td><td>${r.Staff_Name}</td><td>${r.Category_Name}</td><td>${r.Quantity_Count}</td><td>${r.Time_Spent_Min}</td><td>${r.Worked_On_Holiday}</td></tr>`).join('')
+      }</tbody></table>`;
+
+      document.getElementById('workList').innerHTML = `<h4>Logs (${STATE.logs.length})</h4>` + document.getElementById('benchTableWrap').innerHTML;
+
+      document.getElementById('expAdvList').innerHTML = `
+        <h4>Expenses</h4>
+        <table><thead><tr><th>Date</th><th>Staff</th><th>Desc</th><th>Amt</th><th>Bill</th><th>Status</th></tr></thead><tbody>${
+          STATE.expenses.map(r => `<tr><td>${r.Date}</td><td>${r.Staff_Name}</td><td>${r.Description}</td><td>₹${r.Amount}</td><td>${r.Evidence_URL ? `<a href="${r.Evidence_URL}" target="_blank">View</a>` : '<span class="badge warn">Missing Bill</span>'}</td><td><span class="badge ${r.Approval_Status==='Approved'?'ok':''}">${r.Approval_Status}</span></td></tr>`).join('')
+        }</tbody></table>
+        <h4 style="margin-top:14px;">Advances</h4>
+        <table><thead><tr><th>Req Date</th><th>Staff</th><th>City</th><th>Amt</th><th>Status</th></tr></thead><tbody>${
+          STATE.advances.map(r => `<tr><td>${r.Request_Date}</td><td>${r.Staff_Name}</td><td>${r.Tour_City}</td><td>₹${r.Amount}</td><td><span class="badge ${r.Approval_Status==='Approved'?'ok':''}">${r.Approval_Status}</span></td></tr>`).join('')
+        }</tbody></table>
+      `;
+
+      const salRows = STATE.staff.map(s => {
+        const exp = STATE.expenses.filter(r => r.Staff_ID === s.Staff_ID && r.Approval_Status === 'Approved').reduce((a, b) => a + Number(b.Amount || 0), 0);
+        const adv = STATE.advances.filter(r => r.Staff_ID === s.Staff_ID && r.Approval_Status === 'Approved').reduce((a, b) => a + Number(b.Amount || 0), 0);
+        const net = Number(s.Base_Salary || 0) + exp - adv;
+        return `<tr><td>${s.Name}</td><td>₹${s.Base_Salary}</td><td>4 Sun + ${STATE.holidays.length} Gaz.</td><td>+₹${exp}</td><td>-₹${adv}</td><td><b>₹${net}</b></td></tr>`;
+      }).join('');
+      document.getElementById('salaryWrap').innerHTML = `<table><thead><tr><th>Staff</th><th>Base</th><th>Paid Leaves</th><th>Approved Exp</th><th>Approved Adv</th><th>Net Payable</th></tr></thead><tbody>${salRows}</tbody></table>`;
+
+      if (STATE.isAdmin) {
+        const qRows = [
+          ...STATE.expenses.map(r => ({ tab: 'expenses', id: r.Expense_ID, who: r.Staff_Name, desc: `Exp: ${r.Description} (₹${r.Amount})`, status: r.Approval_Status })),
+          ...STATE.advances.map(r => ({ tab: 'advances', id: r.Advance_ID, who: r.Staff_Name, desc: `Adv: ${r.Tour_City} (₹${r.Amount})`, status: r.Approval_Status }))
+        ].map(q => `<tr><td>${q.who}</td><td>${q.desc}</td><td>${q.status}</td><td>
+          <button class="ok" onclick="decide('${q.tab}','${q.id}','Approved')">Approve</button>
+          <button class="warn" onclick="decide('${q.tab}','${q.id}','Unapproved')">Unapprove</button>
+        </td></tr>`).join('');
+        document.getElementById('queueWrap').innerHTML = `<table><thead><tr><th>Staff</th><th>Item</th><th>Status</th><th>Action</th></tr></thead><tbody>${qRows}</tbody></table>`;
+      }
+    }
+
+    async function submitWorkLog() {
+      const sel = document.getElementById('wCat');
+      const opt = sel.options[sel.selectedIndex];
+      const out = await apiPost({
+        action: 'addWorkLog',
+        data: {
+          Date: wDate.value, Category_ID: sel.value, Category_Name: opt ? opt.dataset.name : '',
+          Hospital_Client: wHospital.value, Work_Scope: wScope.value, Quantity_Count: wQty.value,
+          Time_Spent_Min: wMin.value, Conversion_Status: wConv.value, Reason_If_Not_Interested: wReason.value, Notes: wNotes.value
+        }
+      });
+      if (out.ok) loadPortal(); else alert(out.error);
+    }
+
+    async function submitExpense() {
+      const out = await apiPost({
+        action: 'addExpense',
+        data: { Date: eDate.value, Category: eCat.value, Description: eDesc.value, Amount: eAmt.value, Evidence_URL: eEv.value }
+      });
+      if (out.ok) loadPortal(); else alert(out.error);
+    }
+
+    async function submitAdvance() {
+      const out = await apiPost({
+        action: 'addAdvance',
+        data: { Travel_Date: aDate.value, Tour_City: aCity.value, Amount: aAmt.value, Purpose: aPurpose.value }
+      });
+      if (out.ok) loadPortal(); else alert(out.error);
+    }
+
+    async function decide(tab, id, status) {
+      const reason = status === 'Unapproved' ? prompt('Unapprove karne ka reason likhein:') : '';
+      if (status === 'Unapproved' && !reason) return;
+      const out = await apiPost({ action: 'setApproval', tab, id, status, reason });
+      if (out.ok) loadPortal(); else alert(out.error);
+    }
+
+    async function updateSalary() {
+      const out = await apiPost({ action: 'updateSalary', Staff_ID: sStaff.value, Base_Salary: sBase.value, Effective_Date: sEff.value, Status: 'Active' });
+      if (out.ok) loadPortal(); else alert(out.error);
+    }
+
+    async function addCategory() {
+      const out = await apiPost({ action: 'addCategory', data: { Category_Name: cName.value, Work_Group: cGroup.value, Benchmark_Daily_Target: cTarget.value, Max_Minutes_Per_Unit: cMaxMin.value } });
+      if (out.ok) loadPortal(); else alert(out.error);
+    }
+
+    async function addHoliday() {
+      const out = await apiPost({ action: 'addHoliday', data: { Holiday_Date: hDate.value, Holiday_Name: hName.value, Holiday_Type: 'Gazetted', Scope: 'All Staff' } });
+      if (out.ok) loadPortal(); else alert(out.error);
+    }
+  </script>
+</body>
+</html>
